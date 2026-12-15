@@ -1,6 +1,6 @@
 {
-  "name": "工时记",
-  "short_name": "工时记",
+  "name": "44打边工",
+  "short_name": "44打边工",
   "description": "极简工时记账：记录每天的工时、补贴、扣款与收入",
   "start_url": "./",
   "scope": "./",
