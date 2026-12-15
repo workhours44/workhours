@@ -44,6 +44,7 @@ body{padding-bottom:78px;min-height:100vh}
 .link{background:none;border:none;color:var(--dim);font-size:13px;font-family:inherit;padding:2px 0}
 .link.green{color:var(--green)}
 .primary{width:100%;background:var(--green);color:#fff;border:none;border-radius:12px;padding:14px;font-size:16px;font-weight:600;font-family:inherit;margin-bottom:10px}
+.sheet .primary{position:sticky;bottom:0;box-shadow:0 -10px 18px #121815}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
 .btn2{background:var(--card);color:#fff;border:none;border-radius:10px;padding:11px;font-size:14px;font-family:inherit}
 .row-between{display:flex;justify-content:space-between;align-items:center}
@@ -54,9 +55,9 @@ body{padding-bottom:78px;min-height:100vh}
 .day-item{display:flex;align-items:center;justify-content:space-between;padding:4px 0}
 .day-item .l{display:flex;flex-direction:column;gap:2px}
 .del{background:none;border:none;color:var(--dim);font-size:13px;padding:6px 8px}
-.mask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.mask{position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:50}
 .mask.show{display:flex}
-.sheet{background:#121815;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px 16px 26px;max-height:85vh;overflow:auto}
+.sheet{background:#121815;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px 16px 26px;max-height:85vh;overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(26px + env(safe-area-inset-bottom))}
 .sheet-head{display:flex;justify-content:space-between;align-items:center;font-size:16px;margin-bottom:14px}
 .sheet-head button{background:none;border:none;color:var(--dim);font-size:18px}
 .form-row{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:14px}
@@ -472,7 +473,36 @@ function renderProfile(){
 }
 
 function closeSheet(){ document.getElementById('mask').classList.remove('show'); }
-function openSheet(html){ document.getElementById('sheetBody').innerHTML=html; document.getElementById('mask').classList.add('show'); }
+function openSheet(html){ document.getElementById('sheetBody').innerHTML=html; document.getElementById('mask').classList.add('show'); syncViewport(); }
+
+/* iOS Safari: when the keyboard opens, fixed elements keep the old
+   viewport height, so the sheet ends up under the keyboard and the
+   text/button overlap. Follow the visual viewport instead. */
+function syncViewport(){
+  var mask=document.getElementById('mask');
+  var sheet=document.getElementById('sheetBody');
+  if(!mask || !sheet) return;
+  var vv=window.visualViewport;
+  if(!vv) return;
+  mask.style.height=vv.height+'px';
+  mask.style.top=(vv.offsetTop||0)+'px';
+  mask.style.bottom='auto';
+  sheet.style.maxHeight=Math.max(200, Math.round(vv.height*0.84))+'px';
+}
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize', syncViewport);
+  window.visualViewport.addEventListener('scroll', syncViewport);
+}
+window.addEventListener('resize', syncViewport);
+document.addEventListener('focusin', function(e){
+  var el=e.target;
+  if(el && el.closest && el.closest('.sheet')){
+    setTimeout(function(){
+      syncViewport();
+      try{ el.scrollIntoView({block:'center', behavior:'smooth'}); }catch(err){}
+    }, 250);
+  }
+});
 
 function openPunch(day){
   var sel=data.settings.lastSalaryId;
