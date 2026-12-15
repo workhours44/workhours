@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="工时记">
+<title>工时记</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<style>
+:root{--bg:#0b0e0c;--card:#141a16;--line:#1f2a23;--green:#22d07a;--green2:#0e8a4c;--dim:#8a948d;--red:#ff6b6b;--orange:#ffb020;--text:#ffffff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+body{padding-bottom:78px;min-height:100vh}
+.view{max-width:520px;margin:0 auto;padding:12px 14px 24px}
+.head{display:flex;align-items:center;justify-content:space-between;font-size:20px;font-weight:600;padding:4px 4px 10px}
+.head button{background:none;border:none;color:#fff;font-size:20px;padding:6px 12px}
+.summary{display:flex;background:linear-gradient(135deg,var(--green),var(--green2));border-radius:14px;padding:14px 4px;margin-bottom:12px}
+.summary .col{flex:1;text-align:center}
+.summary .t{font-size:11px;opacity:.85}
+.summary .v{font-size:14px;font-weight:700;margin-top:4px;white-space:nowrap}
+.card{background:var(--card);border-radius:14px;padding:12px;margin-bottom:12px}
+.card.pad{padding:14px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);font-size:12px;color:var(--dim);text-align:center;margin-bottom:6px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cell{background:none;border:none;color:#fff;padding:0;height:62px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:inherit}
+.cell.blank{visibility:hidden}
+.cell .dnum{font-size:17px;line-height:1.2}
+.cell .dnum.today{color:var(--green);font-weight:700}
+.cell .lunar{font-size:9px;color:var(--dim);margin-top:1px;line-height:1.1;white-space:nowrap}
+.cell.sel{background:var(--green);color:#000}
+.cell.sel .lunar{color:rgba(0,0,0,.7)}
+.cell.sel .dnum.today{color:#000}
+.cell.marked{background:rgba(34,208,122,.12)}
+.dots{display:flex;gap:2px;height:5px;align-items:center;margin-top:1px}
+.dot{width:4px;height:4px;border-radius:50%;display:inline-block}
+.dot.h{background:var(--green)}.dot.m{background:var(--orange)}.dot.a{background:#ff7ab6}
+.cell.sel .dot.h{background:#000}
+.rowx{display:flex;justify-content:space-between;align-items:center;padding:4px 2px;margin-bottom:8px}
+.link{background:none;border:none;color:var(--dim);font-size:13px;font-family:inherit;padding:2px 0}
+.link.green{color:var(--green)}
+.primary{width:100%;background:var(--green);color:#fff;border:none;border-radius:12px;padding:14px;font-size:16px;font-weight:600;font-family:inherit;margin-bottom:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.btn2{background:var(--card);color:#fff;border:none;border-radius:10px;padding:11px;font-size:14px;font-family:inherit}
+.row-between{display:flex;justify-content:space-between;align-items:center}
+.title{font-size:16px;font-weight:600}
+.meta{font-size:12px;color:var(--dim)}
+.empty{font-size:12px;color:var(--dim)}
+.day-list{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.day-item{display:flex;align-items:center;justify-content:space-between;padding:4px 0}
+.day-item .l{display:flex;flex-direction:column;gap:2px}
+.del{background:none;border:none;color:var(--dim);font-size:13px;padding:6px 8px}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.mask.show{display:flex}
+.sheet{background:#121815;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px 16px 26px;max-height:85vh;overflow:auto}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;font-size:16px;margin-bottom:14px}
+.sheet-head button{background:none;border:none;color:var(--dim);font-size:18px}
+.form-row{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:14px}
+.form-row span{color:var(--dim);white-space:nowrap}
+.form-row label{display:flex;align-items:center;gap:8px;color:#fff}
+input,select{background:#0b100d;border:1px solid var(--line);color:#fff;border-radius:8px;padding:9px 10px;font-size:15px;flex:1;min-width:0;font-family:inherit}
+input[type=checkbox]{flex:0;width:18px;height:18px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chip{background:#1b2620;border:none;color:#fff;border-radius:18px;padding:6px 12px;font-size:13px;font-family:inherit}
+.chips .chip{border:1px solid var(--green);color:var(--green)}
+.tabbar{position:fixed;left:0;right:0;bottom:0;background:#0e1310;border-top:1px solid var(--line);display:flex;z-index:40;padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{flex:1;background:none;border:none;color:var(--dim);font-family:inherit;font-size:11px;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabbar button .ico{font-size:18px;line-height:1}
+.tabbar button.active{color:var(--green)}
+.grid2.statbox{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border-radius:12px;padding:14px}
+.stat .k{font-size:12px;color:var(--dim)}
+.stat .v{font-size:20px;font-weight:700;margin-top:6px}
+.seg{display:flex;background:#0b100d;border-radius:8px;padding:2px}
+.seg button{border:none;background:none;color:var(--dim);font-size:12px;padding:4px 10px;border-radius:6px;font-family:inherit}
+.seg button.on{background:var(--green);color:#000}
+.chart{display:flex;align-items:flex-end;gap:8px;height:170px;margin-top:12px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bar-val{font-size:10px;color:var(--dim);margin-bottom:4px}
+.bar-wrap{display:flex;align-items:flex-end;height:120px}
+.bar{width:18px;background:rgba(34,208,122,.85);border-radius:4px;min-height:4px}
+.bar-label{font-size:10px;color:var(--dim);margin-top:4px}
+.kv{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
+.kv span:first-child{color:var(--dim)}
+.kv.bold span{color:var(--green);font-weight:700}
+.detail{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.badge{background:rgba(34,208,122,.15);color:var(--green);border-radius:12px;font-size:11px;padding:3px 8px;margin-right:8px}
+.badge.gray{background:rgba(255,255,255,.08);color:var(--dim)}
+.row-right{display:flex;align-items:center}
+.chev{color:var(--dim);font-size:12px}
+.section-title{font-size:13px;color:var(--dim);margin-bottom:8px}
+.btn-line{display:block;width:100%;text-align:left;background:#1a231d;border:none;color:#fff;border-radius:8px;padding:11px 12px;font-size:14px;margin:8px 0;font-family:inherit}
+.btn-line.danger{color:var(--red)}
+.btn-line.green{color:var(--green);text-align:center}
+.list-row{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px}
+.flex1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.right{white-space:nowrap}
+.green{color:var(--green)}.red{color:var(--red)}
+</style>
+</head>
+<body>
+<main id="view" class="view"></main>
+<nav class="tabbar">
+  <button data-tab="home" onclick="window.__setTab('home')"><span class="ico">🏠</span>首页</button>
+  <button data-tab="stats" onclick="window.__setTab('stats')"><span class="ico">📊</span>统计</button>
+  <button data-tab="salary" onclick="window.__setTab('salary')"><span class="ico">💴</span>薪水</button>
+  <button data-tab="adjust" onclick="window.__setTab('adjust')"><span class="ico">🎁</span>补扣</button>
+  <button data-tab="profile" onclick="window.__setTab('profile')"><span class="ico">👤</span>我的</button>
+</nav>
+<div class="mask" id="mask">
+  <div class="sheet" id="sheetBody" onclick="event.stopPropagation()"></div>
+</div>
+<script>
+(function(){
+'use strict';
+var KEY='workhours_v1';
+
+function uid(){ return Math.random().toString(36).slice(2,10)+Date.now().toString(36); }
+function pad(n){ return String(n).padStart(2,'0'); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function dayKey(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function monthKey(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1); }
+function currentMonth(){ return monthKey(new Date()); }
+function todayKey(){ return dayKey(new Date()); }
+function parseDay(s){ var p=String(s).split('-').map(Number); return new Date(p[0], p[1]-1, p[2]); }
+function monthTitle(m){ var p=m.split('-'); return p[0]+'年'+parseInt(p[1],10)+'月'; }
+function addMonth(m, delta){ var p=m.split('-').map(Number); var d=new Date(p[0], p[1]-1+delta, 1); return monthKey(d); }
+function monthStructure(m){
+  var p=m.split('-').map(Number);
+  var first=new Date(p[0], p[1]-1, 1);
+  var days=new Date(p[0], p[1], 0).getDate();
+  var wd=first.getDay();
+  return {blanks:(wd+6)%7, days:days};
+}
+function fmtNum(v){
+  v=Number(v)||0;
+  if(Math.abs(v-Math.round(v))<0.005) return String(Math.round(v));
+  return String(Math.round(v*100)/100);
+}
+function fmtSigned(v){ v=Number(v)||0; return v>0 ? '+'+fmtNum(v) : fmtNum(v); }
+
+var LUNAR_MONTHS=['正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','冬月','腊月'];
+var LUNAR_DAYS=['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
+var SOLAR_TERMS=[
+  {m:1,c:5.4055,n:'小寒'},{m:1,c:20.12,n:'大寒'},
+  {m:2,c:3.87,n:'立春'},{m:2,c:18.73,n:'雨水'},
+  {m:3,c:5.63,n:'惊蛰'},{m:3,c:20.646,n:'春分'},
+  {m:4,c:4.81,n:'清明'},{m:4,c:20.1,n:'谷雨'},
+  {m:5,c:5.52,n:'立夏'},{m:5,c:21.04,n:'小满'},
+  {m:6,c:5.678,n:'芒种'},{m:6,c:21.37,n:'夏至'},
+  {m:7,c:7.108,n:'小暑'},{m:7,c:22.83,n:'大暑'},
+  {m:8,c:7.5,n:'立秋'},{m:8,c:23.13,n:'处暑'},
+  {m:9,c:7.646,n:'白露'},{m:9,c:23.042,n:'秋分'},
+  {m:10,c:8.318,n:'寒露'},{m:10,c:23.438,n:'霜降'},
+  {m:11,c:7.438,n:'立冬'},{m:11,c:22.36,n:'小雪'},
+  {m:12,c:7.18,n:'大雪'},{m:12,c:21.94,n:'冬至'}
+];
+function solarTerm(date){
+  var y=date.getFullYear(), mo=date.getMonth()+1, da=date.getDate();
+  var yy=y%100, leap=Math.floor((yy-1)/4);
+  for(var i=0;i<SOLAR_TERMS.length;i++){
+    var t=SOLAR_TERMS[i];
+    if(t.m===mo && Math.floor(yy*0.2422+t.c)-leap===da) return t.n;
+  }
+  return '';
+}
+function lunarLabel(dateStr){
+  var d=parseDay(dateStr);
+  var term=solarTerm(d);
+  if(term) return term;
+  try{
+    var fmt=new Intl.DateTimeFormat('zh-CN-u-ca-chinese',{month:'numeric',day:'numeric'});
+    var parts=fmt.formatToParts(d), mo=null, da=null;
+    for(var i=0;i<parts.length;i++){
+      if(parts[i].type==='month') mo=parts[i].value;
+      if(parts[i].type==='day') da=parts[i].value;
+    }
+    var mNum=parseInt(String(mo).replace(/[^\d]/g,''),10);
+    var dNum=parseInt(String(da).replace(/[^\d]/g,''),10);
+    if(!(mNum>=1 && mNum<=12)){
+      var cm=String(mo||'');
+      var map={'正':1,'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'冬':11,'腊':12};
+      for(var k in map){ if(cm.indexOf(k)===0){ mNum=map[k]; break; } }
+    }
+    if(!(dNum>=1 && dNum<=30) && da!=null){
+      var idx=LUNAR_DAYS.indexOf(String(da));
+      if(idx>=0) dNum=idx+1;
+    }
+    if(dNum===1 && mNum>=1 && mNum<=12) return LUNAR_MONTHS[mNum-1];
+    if(dNum>=1 && dNum<=30) return LUNAR_DAYS[dNum-1];
+    if(da) return String(da);
+    if(mo) return String(mo);
+  }catch(e){}
+  return '';
+}
+
+function defaults(){
+  return {entries:[], adjustments:[], marks:{}, settled:{},
+    settings:{salaries:[{id:'sal-'+uid(), name:'默认薪水', hourlyRate:20, hidden:false}],
+      defaultBreakMinutes:60,
+      quickPunches:[{id:uid(),name:'白班',hours:8},{id:uid(),name:'夜班',hours:12}],
+      lastSalaryId:''}};
+}
+function load(){
+  try{
+    var raw=localStorage.getItem(KEY);
+    if(!raw) return defaults();
+    var d=JSON.parse(raw), def=defaults();
+    d.entries=Array.isArray(d.entries)?d.entries:[];
+    d.adjustments=Array.isArray(d.adjustments)?d.adjustments:[];
+    d.marks=d.marks||{};
+    d.settled=d.settled||{};
+    d.settings=Object.assign(def.settings, d.settings||{});
+    if(!Array.isArray(d.settings.salaries) || d.settings.salaries.length===0){
+      var oldRate=Number(d.settings.hourlyRate||20);
+      var sid='sal-'+uid();
+      d.settings.salaries=[{id:sid,name:'默认薪水',hourlyRate:oldRate,hidden:false}];
+      d.entries.forEach(function(e){ if(!e.salaryId) e.salaryId=sid; });
+    }
+    delete d.settings.hourlyRate;
+    var ids={};
+    d.settings.salaries.forEach(function(s){ ids[s.id]=1; });
+    var firstId=d.settings.salaries[0].id;
+    d.entries.forEach(function(e){ if(!e.salaryId || !ids[e.salaryId]) e.salaryId=firstId; });
+    if(!Array.isArray(d.settings.quickPunches)) d.settings.quickPunches=def.settings.quickPunches;
+    if(!d.settings.lastSalaryId || !ids[d.settings.lastSalaryId]) d.settings.lastSalaryId=firstId;
+    try{ localStorage.setItem(KEY, JSON.stringify(d)); }catch(e){}
+    return d;
+  }catch(e){ return defaults(); }
+}
+var data=load();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){} }
+
+function salaryById(id){
+  for(var i=0;i<data.settings.salaries.length;i++) if(data.settings.salaries[i].id===id) return data.settings.salaries[i];
+  return null;
+}
+function salaryRate(id){ var s=salaryById(id); return s ? Number(s.hourlyRate||0) : 0; }
+function salaryName(id){ var s=salaryById(id); return s ? s.name : '未分类'; }
+function visibleSalaries(){ return data.settings.salaries.filter(function(s){ return !s.hidden; }); }
+function entryIncome(e){ return Number(e.hours||0)*salaryRate(e.salaryId); }
+
+function entriesOn(day){ return data.entries.filter(function(e){return e.day===day;}).sort(function(a,b){ return String(a.start||'').localeCompare(String(b.start||'')) || a.hours-b.hours; }); }
+function dayHours(day){ return data.entries.filter(function(e){return e.day===day;}).reduce(function(s,e){return s+Number(e.hours||0);},0); }
+function monthHours(m){ return data.entries.filter(function(e){return e.day.indexOf(m)===0;}).reduce(function(s,e){return s+Number(e.hours||0);},0); }
+function monthWorkIncome(m){ return data.entries.filter(function(e){return e.day.indexOf(m)===0;}).reduce(function(s,e){return s+entryIncome(e);},0); }
+function monthHoursOf(m,sid){ return data.entries.filter(function(e){return e.day.indexOf(m)===0 && e.salaryId===sid;}).reduce(function(s,e){return s+Number(e.hours||0);},0); }
+function monthIncomeOf(m,sid){ return monthHoursOf(m,sid)*salaryRate(sid); }
+function monthBonus(m){ return data.adjustments.filter(function(a){return a.day.indexOf(m)===0 && a.kind==='bonus';}).reduce(function(s,a){return s+Number(a.amount||0);},0); }
+function monthDeduction(m){ return data.adjustments.filter(function(a){return a.day.indexOf(m)===0 && a.kind==='deduction';}).reduce(function(s,a){return s+Number(a.amount||0);},0); }
+function monthAdjust(m){ return monthBonus(m)-monthDeduction(m); }
+function monthIncome(m){ return monthWorkIncome(m)+monthAdjust(m); }
+function workedDays(m){ var s={}; data.entries.forEach(function(e){ if(e.day.indexOf(m)===0) s[e.day]=1; }); return Object.keys(s).length; }
+function allMonths(){
+  var s={};
+  data.entries.forEach(function(e){ s[e.day.slice(0,7)]=1; });
+  data.adjustments.forEach(function(a){ s[a.day.slice(0,7)]=1; });
+  s[currentMonth()]=1;
+  return Object.keys(s).sort().reverse();
+}
+
+var ui={tab:'home', month:currentMonth(), day:todayKey()};
+var statsMonth=currentMonth();
+var statsMode=0;
+var salaryMonth=currentMonth();
+var salaryOpen={};
+
+function setTab(t){ ui.tab=t; render(); window.scrollTo(0,0); }
+function changeMonth(delta){ ui.month=addMonth(ui.month,delta); ui.day=ui.month+'-01'; render(); }
+function selectDay(k){ ui.day=k; render(); }
+function changeStatsMonth(delta){ statsMonth=addMonth(statsMonth,delta); render(); }
+function setStatsMode(mode){ statsMode=mode; render(); }
+function changeSalaryMonth(delta){ salaryMonth=addMonth(salaryMonth,delta); render(); }
+
+function render(){
+  var view=document.getElementById('view');
+  if(ui.tab==='home') view.innerHTML=renderHome();
+  else if(ui.tab==='stats') view.innerHTML=renderStats();
+  else if(ui.tab==='salary') view.innerHTML=renderSalary();
+  else if(ui.tab==='adjust') view.innerHTML=renderAdjust();
+  else view.innerHTML=renderProfile();
+  var btns=document.querySelectorAll('.tabbar button');
+  for(var i=0;i<btns.length;i++) btns[i].classList.toggle('active', btns[i].getAttribute('data-tab')===ui.tab);
+}
+
+function salaryOptions(selectedId){
+  var vis=visibleSalaries();
+  if(!vis.length) vis=data.settings.salaries;
+  return vis.map(function(s){
+    return '<option value="'+s.id+'"'+(s.id===selectedId?' selected':'')+'>'+esc(s.name)+'（'+fmtNum(s.hourlyRate)+'元/时）</option>';
+  }).join('');
+}
+
+function renderHome(){
+  var m=ui.month, today=todayKey(), hours=monthHours(m), work=monthWorkIncome(m), adj=monthAdjust(m), income=work+adj;
+  var st=monthStructure(m);
+  var cells='';
+  for(var i=0;i<st.blanks;i++) cells+='<div class="cell blank"></div>';
+  for(var d=1; d<=st.days; d++){
+    var key=m+'-'+pad(d);
+    var sel=key===ui.day, isToday=key===today, mark=data.marks[key], h=dayHours(key);
+    var hasAdj=data.adjustments.some(function(a){return a.day===key;});
+    cells+='<button class="cell'+(sel?' sel':'')+(mark?' marked':'')+'" onclick="window.__selectDay(\''+key+'\')">'
+      +'<span class="dnum'+(isToday?' today':'')+'">'+d+'</span>'
+      +'<span class="lunar">'+esc(lunarLabel(key))+'</span>'
+      +'<span class="dots">'+(h>0?'<i class="dot h"></i>':'')+(mark?'<i class="dot m"></i>':'')+(hasAdj?'<i class="dot a"></i>':'')+'</span>'
+      +'</button>';
+  }
+  var selDay=ui.day;
+  var list=entriesOn(selDay);
+  var adjs=data.adjustments.filter(function(a){return a.day===selDay;});
+  var selMark=data.marks[selDay];
+  var detail='<div class="meta" style="margin-top:4px">'+selDay+' 记录</div>';
+  if(!list.length && !adjs.length) detail+='<div class="empty">这一天还没有记录，点上面的按钮打卡。</div>';
+  list.forEach(function(e){
+    detail+='<div class="day-item"><div class="l"><span>'+fmtNum(e.hours)+' 小时'+(e.note?' · '+esc(e.note):'')+'</span>'
+      +'<span class="meta">'+esc(salaryName(e.salaryId))+' · '+fmtNum(entryIncome(e))+' 元'
+      +((e.start&&e.end)?' · '+esc(e.start)+'-'+esc(e.end):'')+'</span>'
+      +'</div><button class="del" onclick="window.__delEntry(\''+e.id+'\')">删</button></div>';
+  });
+  adjs.forEach(function(a){
+    detail+='<div class="day-item"><span class="'+(a.kind==='bonus'?'green':'red')+'">'+(a.kind==='bonus'?'补贴':'扣款')+' '+fmtNum(a.amount)+' 元'+(a.note?' · '+esc(a.note):'')+'</span>'
+      +'<button class="del" onclick="window.__delAdj(\''+a.id+'\')">删</button></div>';
+  });
+  var settled=data.settled[m];
+  return ''
+    +'<div class="head"><button onclick="window.__changeMonth(-1)">‹</button><div>'+monthTitle(m)+'</div><button onclick="window.__changeMonth(1)">›</button></div>'
+    +'<div class="summary">'
+    +'<div class="col"><div class="t">总工时</div><div class="v">'+fmtNum(hours)+'h</div></div>'
+    +'<div class="col"><div class="t">工时收入</div><div class="v">'+fmtNum(work)+'元</div></div>'
+    +'<div class="col"><div class="t">补贴+扣款</div><div class="v">'+fmtSigned(adj)+'元</div></div>'
+    +'<div class="col"><div class="t">总收入</div><div class="v">'+fmtNum(income)+'元</div></div>'
+    +'</div>'
+    +'<div class="card"><div class="week"><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div><div>日</div></div><div class="cal">'+cells+'</div></div>'
+    +'<div class="rowx"><button class="link" onclick="window.__openQuick()">添加快捷打卡</button>'
+    +'<button class="link'+(settled?' green':'')+'" onclick="window.__toggleSettled()">'+(settled?'已结算 ✓':'设置已结算')+'</button></div>'
+    +'<button class="primary" onclick="window.__openPunch(\''+selDay+'\')">'+selDay+' 工时打卡</button>'
+    +'<div class="grid2">'
+    +'<button class="btn2" onclick="window.__openAdj(\'bonus\',\''+selDay+'\')">添加补贴</button>'
+    +'<button class="btn2" onclick="window.__openAdj(\'deduction\',\''+selDay+'\')">添加扣款</button>'
+    +'<button class="btn2" onclick="window.__setMark(\'请假\')">设置请假</button>'
+    +'<button class="btn2" onclick="window.__setMark(\'休息\')">设置休息</button>'
+    +'</div>'
+    +(selMark?'<div class="row-between" style="margin-bottom:8px"><span class="meta">这一天标了：'+esc(selMark)+'</span><button class="link" onclick="window.__clearMark()">取消标记</button></div>':'')
+    +'<div class="card">'+(selMark?'<div class="meta">'+esc(selMark)+'</div>':'')+detail+'</div>';
+}
+
+function renderStats(){
+  var m=statsMonth;
+  var days=workedDays(m), hours=monthHours(m), avg=days?hours/days:0, income=monthIncome(m);
+  var months=[]; for(var i=5;i>=0;i--) months.push(addMonth(m, -i));
+  var vals=months.map(function(x){ return statsMode===0 ? monthHours(x) : monthIncome(x); });
+  var maxV=Math.max.apply(null, vals.concat([1]));
+  var bars=months.map(function(x, idx){
+    var hgt=Math.max(4, Math.round(vals[idx]/maxV*120));
+    return '<div class="bar-col"><div class="bar-val">'+fmtNum(vals[idx])+'</div><div class="bar-wrap"><div class="bar" style="height:'+hgt+'px"></div></div><div class="bar-label">'+x.slice(5)+'月</div></div>';
+  }).join('');
+  var rows='';
+  data.settings.salaries.forEach(function(s){
+    var h=monthHoursOf(m,s.id), inc=monthIncomeOf(m,s.id);
+    if(h===0 && s.hidden) return;
+    rows+='<div class="kv"><span>'+esc(s.name)+'（'+fmtNum(s.hourlyRate)+'元/时）</span><span>'+fmtNum(h)+'h · '+fmtNum(inc)+' 元</span></div>';
+  });
+  if(!rows) rows='<div class="empty">还没有工时记录</div>';
+  return ''
+    +'<div class="head"><button onclick="window.__changeStatsMonth(-1)">‹</button><div>'+monthTitle(m)+'</div><button onclick="window.__changeStatsMonth(1)">›</button></div>'
+    +'<div class="grid2 statbox">'
+    +'<div class="stat"><div class="k">出勤天数</div><div class="v">'+days+' 天</div></div>'
+    +'<div class="stat"><div class="k">总工时</div><div class="v">'+fmtNum(hours)+'h</div></div>'
+    +'<div class="stat"><div class="k">日均工时</div><div class="v">'+fmtNum(avg)+'h</div></div>'
+    +'<div class="stat"><div class="k">总收入</div><div class="v">'+fmtNum(income)+'元</div></div>'
+    +'</div>'
+    +'<div class="card"><div class="title" style="margin-bottom:8px">按薪水</div>'+rows
+    +'<div class="kv bold" style="margin-top:6px;border-top:1px solid var(--line);padding-top:8px"><span>合计</span><span>'+fmtNum(hours)+'h · '+fmtNum(monthWorkIncome(m))+' 元</span></div></div>'
+    +'<div class="card"><div class="row-between"><div class="title">近 6 个月</div>'
+    +'<div class="seg"><button class="'+(statsMode===0?'on':'')+'" onclick="window.__setStatsMode(0)">工时</button><button class="'+(statsMode===1?'on':'')+'" onclick="window.__setStatsMode(1)">收入</button></div></div>'
+    +'<div class="chart">'+bars+'</div></div>';
+}
+
+function kv(name, value, bold){
+  return '<div class="kv'+(bold?' bold':'')+'"><span>'+name+'</span><span>'+value+'</span></div>';
+}
+
+function renderSalary(){
+  var m=salaryMonth;
+  var vis=visibleSalaries();
+  var cards=vis.map(function(s){
+    var h=monthHoursOf(m,s.id), inc=monthIncomeOf(m,s.id);
+    var open=!!salaryOpen[s.id];
+    var detail=open ? '<div class="detail">'
+      +kv('时薪', fmtNum(s.hourlyRate)+' 元/小时')
+      +kv('本月工时', fmtNum(h)+' 小时')
+      +kv('本月收入', fmtNum(inc)+' 元', true)
+      +'<button class="link" onclick="window.__editSalary(\''+s.id+'\')">修改名称/时薪</button>'
+      +'</div>' : '';
+    return '<div class="card pad" onclick="window.__toggleSalaryCard(\''+s.id+'\')">'
+      +'<div class="row-between"><div><div class="title">'+esc(s.name)+'</div>'
+      +'<div class="meta">时薪 '+fmtNum(s.hourlyRate)+' 元/小时</div></div>'
+      +'<div class="right"><div class="title">'+fmtNum(inc)+' 元</div><div class="meta">'+fmtNum(h)+' 小时</div></div></div>'
+      +detail+'</div>';
+  }).join('');
+  if(!vis.length) cards='<div class="card"><div class="empty">还没有薪水，点下面的按钮添加一个。</div></div>';
+  var totalH=monthHours(m), totalInc=monthWorkIncome(m), totalAdj=monthAdjust(m);
+  return ''
+    +'<div class="head"><button onclick="window.__changeSalaryMonth(-1)">‹</button><div>'+monthTitle(m)+'</div><button onclick="window.__changeSalaryMonth(1)">›</button></div>'
+    +'<div class="card pad"><div class="meta">全部合计（'+monthTitle(m)+'）</div>'
+    +'<div class="summary" style="margin:10px 0 0">'
+    +'<div class="col"><div class="t">总工时</div><div class="v">'+fmtNum(totalH)+'h</div></div>'
+    +'<div class="col"><div class="t">工时收入</div><div class="v">'+fmtNum(totalInc)+'元</div></div>'
+    +'<div class="col"><div class="t">补贴+扣款</div><div class="v">'+fmtSigned(totalAdj)+'元</div></div>'
+    +'<div class="col"><div class="t">总收入</div><div class="v">'+fmtNum(totalInc+totalAdj)+'元</div></div>'
+    +'</div></div>'
+    +'<button class="btn-line green" onclick="window.__openSalarySheet(\'\')">＋ 添加薪水</button>'
+    +cards;
+}
+
+function renderAdjust(){
+  var ms=allMonths();
+  var out='<div class="row-between" style="margin-bottom:10px"><div class="title">补扣记录</div><div class="row-right">'
+    +'<button class="chip" onclick="window.__openAdj(\'bonus\',\''+todayKey()+'\')">+ 补贴</button>'
+    +'<button class="chip" style="margin-left:6px" onclick="window.__openAdj(\'deduction\',\''+todayKey()+'\')">+ 扣款</button></div></div>';
+  var any=false;
+  ms.forEach(function(m){
+    var list=data.adjustments.filter(function(a){return a.day.indexOf(m)===0;}).sort(function(a,b){return a.day<b.day?1:-1;});
+    if(!list.length) return;
+    any=true;
+    out+='<div class="card pad"><div class="row-between"><div class="title">'+monthTitle(m)+'</div><div class="meta">补贴 '+fmtNum(monthBonus(m))+' · 扣款 '+fmtNum(monthDeduction(m))+'</div></div>';
+    list.forEach(function(a){
+      out+='<div class="list-row"><span class="meta">'+a.day+'</span><span class="'+(a.kind==='bonus'?'green':'red')+'">'+(a.kind==='bonus'?'补贴':'扣款')+'</span>'
+        +'<span class="flex1">'+esc(a.note)+'</span><span class="right">'+(a.kind==='bonus'?'+':'-')+fmtNum(a.amount)+' 元</span>'
+        +'<button class="del" onclick="window.__delAdj(\''+a.id+'\')">删</button></div>';
+    });
+    out+='</div>';
+  });
+  if(!any) out+='<div class="card"><div class="empty">还没有补贴或扣款记录</div></div>';
+  return out;
+}
+
+function renderProfile(){
+  var salRows=data.settings.salaries.map(function(s){
+    return '<div class="list-row"><span class="flex1">'+esc(s.name)+(s.hidden?' <span class="meta">（已隐藏）</span>':'')+'</span>'
+      +'<span class="meta">'+fmtNum(s.hourlyRate)+'元/时</span>'
+      +'<button class="chip" onclick="window.__openSalarySheet(\''+s.id+'\')">改</button>'
+      +'<button class="chip" onclick="window.__toggleSalaryHidden(\''+s.id+'\')">'+(s.hidden?'显示':'隐藏')+'</button>'
+      +'<button class="del" onclick="window.__deleteSalary(\''+s.id+'\')">删</button></div>';
+  }).join('');
+  var qs=data.settings.quickPunches.map(function(q){
+    return '<div class="list-row"><span class="flex1">'+esc(q.name)+'</span><span class="meta">'+fmtNum(q.hours)+' 小时</span><button class="del" onclick="window.__delQuick(\''+q.id+'\')">删</button></div>';
+  }).join('');
+  return ''
+    +'<div class="card pad"><div class="section-title">薪水管理（不同公司/岗位分别设时薪）</div>'
+    +(salRows||'<div class="empty">还没有薪水</div>')
+    +'<button class="btn-line green" onclick="window.__openSalarySheet(\'\')">＋ 添加薪水</button>'
+    +'</div>'
+    +'<div class="card pad"><div class="section-title">计薪</div>'
+    +'<div class="form-row"><span>默认休息分钟</span><input id="breakInput" type="number" inputmode="numeric" value="'+data.settings.defaultBreakMinutes+'"><button class="chip" onclick="window.__saveBreak()">保存</button></div>'
+    +'</div>'
+    +'<div class="card pad"><div class="section-title">快捷打卡</div>'+(qs||'<div class="empty">还没有快捷项</div>')
+    +'<div class="form-row"><input id="pQName" placeholder="名称（如白班）"><input id="pQHours" type="number" inputmode="decimal" step="0.5" placeholder="小时" style="max-width:80px"><button class="chip" onclick="window.__addQuick()">加</button></div>'
+    +'</div>'
+    +'<div class="card pad"><div class="section-title">数据（只存在这台手机）</div>'
+    +'<button class="btn-line" onclick="window.__export()">导出备份文件（JSON）</button>'
+    +'<label class="btn-line" for="importFile" style="display:block">导入备份文件</label>'
+    +'<input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="window.__importFile(event)">'
+    +'<button class="btn-line danger" onclick="window.__clearAll()">清空所有数据</button>'
+    +'</div>'
+    +'<div class="card pad"><div class="section-title">关于</div><div class="meta">工时记 1.1 · 数据保存在本机浏览器的 localStorage 里。换手机、清缓存会丢，请定期导出备份。</div></div>';
+}
+
+function closeSheet(){ document.getElementById('mask').classList.remove('show'); }
+function openSheet(html){ document.getElementById('sheetBody').innerHTML=html; document.getElementById('mask').classList.add('show'); }
+
+function openPunch(day){
+  var sel=data.settings.lastSalaryId;
+  openSheet(
+    '<div class="sheet-head"><div>工时打卡 · '+esc(day)+'</div><button onclick="window.__closeSheet()">✕</button></div>'
+    +'<div class="form-row"><span>薪水</span><select id="punchSalary">'+salaryOptions(sel)+'</select></div>'
+    +'<div class="form-row"><label><input type="checkbox" id="useTime" onchange="window.__toggleTime()"> 按时段计算</label></div>'
+    +'<div id="hoursBox">'
+    +'<div class="form-row"><span>小时数</span><input id="hoursInput" type="number" inputmode="decimal" step="0.5" value="8"></div>'
+    +'<div class="chips">'+[4,8,10,12].map(function(v){return '<button class="chip" onclick="window.__setHours('+v+')">'+v+'h</button>';}).join('')+'</div>'
+    +'</div>'
+    +'<div id="timeBox" style="display:none">'
+    +'<div class="form-row"><span>开始</span><input id="startT" type="time" value="08:00" onchange="window.__calcTime()"></div>'
+    +'<div class="form-row"><span>结束</span><input id="endT" type="time" value="18:00" onchange="window.__calcTime()"></div>'
+    +'<div class="form-row"><span>扣除休息(分)</span><input id="breakM" type="number" inputmode="numeric" value="'+data.settings.defaultBreakMinutes+'" onchange="window.__calcTime()"></div>'
+    +'<div class="meta" id="timeResult">8 小时</div>'
+    +'</div>'
+    +'<div class="form-row"><span>备注</span><input id="noteInput" placeholder="可选"></div>'
+    +'<button class="primary" style="margin-top:10px" onclick="window.__savePunch(\''+day+'\')">保存</button>'
+  );
+}
+function toggleTime(){
+  var on=document.getElementById('useTime').checked;
+  document.getElementById('hoursBox').style.display=on?'none':'block';
+  document.getElementById('timeBox').style.display=on?'block':'none';
+  if(on) calcTime();
+}
+function setHours(v){ document.getElementById('hoursInput').value=v; }
+function toMinutes(t){ var p=String(t).split(':').map(Number); return (p[0]||0)*60+(p[1]||0); }
+function computedTime(){
+  var s=document.getElementById('startT').value, e=document.getElementById('endT').value;
+  var b=parseInt(document.getElementById('breakM').value||'0',10)||0;
+  var diff=toMinutes(e)-toMinutes(s)-b;
+  if(diff<=0) return 0;
+  return Math.round(diff/60*2)/2;
+}
+function calcTime(){ var el=document.getElementById('timeResult'); if(el) el.textContent=fmtNum(computedTime())+' 小时'; }
+function savePunch(day){
+  var useTime=document.getElementById('useTime').checked;
+  var sid=document.getElementById('punchSalary').value;
+  var h, start='', end='', bm=0;
+  if(useTime){ h=computedTime(); start=document.getElementById('startT').value; end=document.getElementById('endT').value; bm=parseInt(document.getElementById('breakM').value||'0',10)||0; }
+  else { h=parseFloat(document.getElementById('hoursInput').value||'0'); }
+  if(!(h>0)){ alert('工时必须大于 0'); return; }
+  if(!salaryById(sid)){ alert('请选择薪水'); return; }
+  data.entries.push({id:uid(), day:day, hours:h, salaryId:sid, start:start, end:end, breakMinutes:bm, note:document.getElementById('noteInput').value.trim()});
+  data.settings.lastSalaryId=sid;
+  save(); closeSheet(); render();
+}
+
+function openAdj(kind, day){
+  var title=kind==='bonus'?'添加补贴':'添加扣款';
+  openSheet(
+    '<div class="sheet-head"><div>'+title+' · '+esc(day)+'</div><button onclick="window.__closeSheet()">✕</button></div>'
+    +'<div class="form-row"><span>金额</span><input id="adjAmt" type="number" inputmode="decimal" step="0.01" placeholder="0"><span>元</span></div>'
+    +'<div class="form-row"><span>备注</span><input id="adjNote" placeholder="可选"></div>'
+    +'<button class="primary" style="margin-top:10px" onclick="window.__saveAdj(\''+kind+'\',\''+day+'\')">保存</button>'
+  );
+}
+function saveAdj(kind, day){
+  var a=parseFloat(document.getElementById('adjAmt').value||'0');
+  if(!(a>0)){ alert('金额要大于 0'); return; }
+  data.adjustments.push({id:uid(), day:day, kind:kind, amount:a, note:document.getElementById('adjNote').value.trim()});
+  save(); closeSheet(); render();
+}
+
+function openQuick(){
+  var sel=data.settings.lastSalaryId;
+  var qs=data.settings.quickPunches.map(function(q){
+    return '<div class="list-row"><span class="flex1">'+esc(q.name)+'</span>'
+      +'<span class="right"><button class="chip" onclick="window.__addQuickPunch(\''+q.id+'\')">'+fmtNum(q.hours)+' 小时</button>'
+      +'<button class="del" onclick="window.__delQuick(\''+q.id+'\')">删</button></span></div>';
+  }).join('');
+  openSheet(
+    '<div class="sheet-head"><div>快捷打卡</div><button onclick="window.__closeSheet()">✕</button></div>'
+    +'<div class="form-row"><span>薪水</span><select id="quickSalary">'+salaryOptions(sel)+'</select></div>'
+    +'<div class="meta" style="margin-bottom:8px">点一下，给 '+esc(ui.day)+' 记上</div>'
+    +(qs||'<div class="empty">还没有快捷项</div>')
+    +'<div class="form-row" style="margin-top:12px"><input id="qName" placeholder="名称（如白班）"><input id="qHours" type="number" inputmode="decimal" step="0.5" placeholder="小时" style="max-width:80px"><button class="chip" onclick="window.__addQuickPreset()">加</button></div>'
+  );
+}
+function addQuickPunch(id){
+  var q=null;
+  data.settings.quickPunches.forEach(function(x){ if(x.id===id) q=x; });
+  if(!q) return;
+  var selEl=document.getElementById('quickSalary');
+  var sid=selEl?selEl.value:data.settings.lastSalaryId;
+  if(!salaryById(sid)){ alert('请选择薪水'); return; }
+  data.entries.push({id:uid(), day:ui.day, hours:q.hours, salaryId:sid, start:'', end:'', breakMinutes:0, note:''});
+  data.settings.lastSalaryId=sid;
+  save(); closeSheet(); render();
+}
+function delQuick(id){
+  data.settings.quickPunches=data.settings.quickPunches.filter(function(x){return x.id!==id;});
+  save(); render();
+  if(document.getElementById('mask').classList.contains('show')) openQuick();
+}
+function addQuickPreset(){
+  var n=document.getElementById('qName').value.trim();
+  var h=parseFloat(document.getElementById('qHours').value||'0');
+  if(!n || !(h>0)){ alert('名称和小时都要填'); return; }
+  data.settings.quickPunches.push({id:uid(), name:n, hours:h});
+  save(); openQuick();
+}
+
+function openSalarySheet(id){
+  var s=id?salaryById(id):null;
+  openSheet(
+    '<div class="sheet-head"><div>'+(s?'修改薪水':'添加薪水')+'</div><button onclick="window.__closeSheet()">✕</button></div>'
+    +'<div class="form-row"><span>名称</span><input id="salName" placeholder="如：A公司" value="'+esc(s?s.name:'')+'"></div>'
+    +'<div class="form-row"><span>时薪</span><input id="salRate" type="number" inputmode="decimal" step="0.01" placeholder="如：20" value="'+(s?fmtNum(s.hourlyRate):'')+'"><span>元/时</span></div>'
+    +'<div class="meta">修改时薪后，这个薪水已记录的工时也会按新时薪重新计算。</div>'
+    +'<button class="primary" style="margin-top:12px" onclick="window.__saveSalary(\''+(s?s.id:'')+'\')">保存</button>'
+  );
+}
+function saveSalary(id){
+  var n=document.getElementById('salName').value.trim();
+  var r=parseFloat(document.getElementById('salRate').value||'0');
+  if(!n){ alert('请填写名称'); return; }
+  if(isNaN(r) || r<0){ alert('时薪要是不小于 0 的数字'); return; }
+  if(id){
+    var s=salaryById(id);
+    if(s){ s.name=n; s.hourlyRate=r; }
+  } else {
+    var ns={id:'sal-'+uid(), name:n, hourlyRate:r, hidden:false};
+    data.settings.salaries.push(ns);
+    if(!data.settings.lastSalaryId) data.settings.lastSalaryId=ns.id;
+  }
+  save(); closeSheet(); render();
+}
+function toggleSalaryHidden(id){
+  var s=salaryById(id); if(!s) return;
+  s.hidden=!s.hidden;
+  save(); render();
+}
+function deleteSalary(id){
+  var used=data.entries.some(function(e){return e.salaryId===id;});
+  if(used){ alert('这个薪水已经有工时记录了，不能删；可以点“隐藏”。'); return; }
+  if(data.settings.salaries.length<=1){ alert('至少保留一个薪水。'); return; }
+  var s=salaryById(id);
+  if(!confirm('确定删除薪水“'+(s?s.name:'')+'”？')) return;
+  data.settings.salaries=data.settings.salaries.filter(function(x){return x.id!==id;});
+  if(data.settings.lastSalaryId===id) data.settings.lastSalaryId=data.settings.salaries[0].id;
+  save(); render();
+}
+
+function saveBreak(){
+  var bm=parseInt(document.getElementById('breakInput').value||'0',10);
+  if(isNaN(bm)||bm<0){ alert('请输入不小于 0 的分钟数'); return; }
+  data.settings.defaultBreakMinutes=bm;
+  save(); render();
+}
+function addQuick(){
+  var n=document.getElementById('pQName').value.trim();
+  var h=parseFloat(document.getElementById('pQHours').value||'0');
+  if(!n || !(h>0)){ alert('名称和小时都要填'); return; }
+  data.settings.quickPunches.push({id:uid(), name:n, hours:h});
+  save(); render();
+}
+function exportData(){
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='workhours-backup.json'; a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+}
+function importFile(ev){
+  var f=ev.target.files && ev.target.files[0];
+  if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var d=JSON.parse(String(r.result));
+      if(!d || !Array.isArray(d.entries) || !Array.isArray(d.adjustments)) throw new Error('bad');
+      data=Object.assign(defaults(), d); save(); render(); alert('导入成功');
+    }catch(e){ alert('导入失败：文件格式不对'); }
+    ev.target.value='';
+  };
+  r.readAsText(f);
+}
+function clearAll(){
+  if(!confirm('确定清空所有数据？')) return;
+  data=defaults(); save(); render();
+}
+
+window.__selectDay=selectDay;
+window.__changeMonth=changeMonth;
+window.__changeStatsMonth=changeStatsMonth;
+window.__setStatsMode=setStatsMode;
+window.__changeSalaryMonth=changeSalaryMonth;
+window.__setTab=setTab;
+window.__setMark=function(type){
+  if(data.marks[ui.day]===type) delete data.marks[ui.day];
+  else data.marks[ui.day]=type;
+  save(); render();
+};
+window.__clearMark=function(){ delete data.marks[ui.day]; save(); render(); };
+window.__toggleSettled=function(){ var m=ui.month; if(data.settled[m]) delete data.settled[m]; else data.settled[m]=true; save(); render(); };
+window.__toggleSalaryCard=function(id){ if(salaryOpen[id]) delete salaryOpen[id]; else salaryOpen[id]=true; render(); };
+window.__delEntry=function(id){ data.entries=data.entries.filter(function(e){return e.id!==id;}); save(); render(); };
+window.__delAdj=function(id){ data.adjustments=data.adjustments.filter(function(a){return a.id!==id;}); save(); render(); };
+window.__openPunch=openPunch;
+window.__openAdj=openAdj;
+window.__openQuick=openQuick;
+window.__closeSheet=closeSheet;
+window.__toggleTime=toggleTime;
+window.__setHours=setHours;
+window.__calcTime=calcTime;
+window.__savePunch=savePunch;
+window.__saveAdj=saveAdj;
+window.__addQuickPunch=addQuickPunch;
+window.__delQuick=delQuick;
+window.__addQuickPreset=addQuickPreset;
+window.__openSalarySheet=openSalarySheet;
+window.__saveSalary=saveSalary;
+window.__toggleSalaryHidden=toggleSalaryHidden;
+window.__deleteSalary=deleteSalary;
+window.__editSalary=openSalarySheet;
+window.__saveBreak=saveBreak;
+window.__addQuick=addQuick;
+window.__export=exportData;
+window.__importFile=importFile;
+window.__clearAll=clearAll;
+
+document.getElementById('mask').addEventListener('click', function(){ closeSheet(); });
+
+render();
+
+if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost' || location.hostname==='127.0.0.1')){
+  navigator.serviceWorker.register('./sw.js').catch(function(){});
+}
+})();
+</script>
+</body>
+</html>

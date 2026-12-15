@@ -1,0 +1,14 @@
+{
+  "name": "工时记",
+  "short_name": "工时记",
+  "description": "极简工时记账：记录每天的工时、补贴、扣款与收入",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0e0c",
+  "theme_color": "#0b0e0c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
