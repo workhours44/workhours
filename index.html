@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b0e0c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,8 +14,8 @@
 <style>
 :root{--bg:#0b0e0c;--card:#141a16;--line:#1f2a23;--green:#22d07a;--green2:#0e8a4c;--dim:#8a948d;--red:#ff6b6b;--orange:#ffb020;--text:#ffffff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
-body{padding-bottom:78px;min-height:100vh}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{padding-bottom:78px;min-height:100vh;touch-action:manipulation}
 .view{max-width:520px;margin:0 auto;padding:12px 14px 24px;padding-top:calc(12px + env(safe-area-inset-top, 0px))}
 .head{display:flex;align-items:center;justify-content:space-between;font-size:20px;font-weight:600;padding:4px 4px 10px}
 .head button{background:none;border:none;color:#fff;font-size:20px;padding:6px 12px}
@@ -58,10 +58,11 @@ body{padding-bottom:78px;min-height:100vh}
 .mask{position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:50}
 .mask.show{display:flex}
 .sheet{background:#121815;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px 16px 26px;max-height:85vh;overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(26px + env(safe-area-inset-bottom))}
-.sheet-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px;margin-bottom:14px}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px;margin-bottom:14px;position:sticky;top:0;background:#121815;z-index:2;padding:4px 0}
 .sheet-head button{background:none;border:none;color:var(--dim);font-size:18px}
-.sheet-head .head-actions{display:flex;align-items:center;gap:6px}
+.sheet-head .head-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .sheet-head .save-chip{background:var(--green);color:#fff;border:none;border-radius:14px;padding:6px 14px;font-size:13px;font-weight:600;font-family:inherit}
+.sheet-head .sheet-title{flex:1;min-width:0;text-align:center;font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .form-row{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:14px}
 .form-row span{color:var(--dim);white-space:nowrap}
 .form-row label{display:flex;align-items:center;gap:8px;color:#fff}
@@ -471,10 +472,24 @@ function renderProfile(){
     +'<input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="window.__importFile(event)">'
     +'<button class="btn-line danger" onclick="window.__clearAll()">清空所有数据</button>'
     +'</div>'
-    +'<div class="card pad"><div class="section-title">关于</div><div class="meta">工时记 1.2 · 数据保存在本机浏览器的 localStorage 里。换手机、清缓存会丢，请定期导出备份。</div></div>';
+    +'<div class="card pad"><div class="section-title">关于</div><div class="meta">工时记 1.3 · 数据保存在本机浏览器的 localStorage 里。换手机、清缓存会丢，请定期导出备份。</div></div>';
 }
 
-function closeSheet(){ document.getElementById('mask').classList.remove('show'); }
+function resetZoom(){
+  try{
+    var meta=document.querySelector('meta[name="viewport"]');
+    if(meta) meta.setAttribute('content','width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
+    window.scrollTo(0, 0);
+  }catch(e){}
+}
+function closeSheet(){
+  try{ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); }catch(e){}
+  document.getElementById('mask').classList.remove('show');
+  resetZoom();
+  setTimeout(syncViewport, 60);
+}
+document.addEventListener('gesturestart', function(e){ e.preventDefault(); });
+document.addEventListener('dblclick', function(e){ e.preventDefault(); }, {passive:false});
 function openSheet(html){ document.getElementById('sheetBody').innerHTML=html; document.getElementById('mask').classList.add('show'); syncViewport(); }
 
 /* iOS Safari: when the keyboard opens, fixed elements keep the old
@@ -509,7 +524,7 @@ document.addEventListener('focusin', function(e){
 function openPunch(day){
   var sel=data.settings.lastSalaryId;
   openSheet(
-    '<div class="sheet-head"><div>工时打卡 · '+esc(day)+'</div><div class="head-actions"><button class="save-chip" onclick="window.__savePunch(\''+day+'\')">保存</button><button onclick="window.__closeSheet()">✕</button></div></div>'
+    '<div class="sheet-head"><div class="head-actions"><button class="save-chip" onclick="window.__savePunch(\''+day+'\')">保存</button></div><div class="sheet-title">工时打卡 · '+esc(day)+'</div><button onclick="window.__closeSheet()">✕</button></div>'
     +'<div class="form-row"><span>薪水</span><select id="punchSalary">'+salaryOptions(sel)+'</select></div>'
     +'<div class="form-row"><label><input type="checkbox" id="useTime" onchange="window.__toggleTime()"> 按时段计算</label></div>'
     +'<div id="hoursBox">'
@@ -557,7 +572,7 @@ function savePunch(day){
 function openAdj(kind, day){
   var title=kind==='bonus'?'添加补贴':'添加扣款';
   openSheet(
-    '<div class="sheet-head"><div>'+title+' · '+esc(day)+'</div><div class="head-actions"><button class="save-chip" onclick="window.__saveAdj(\''+kind+'\',\''+day+'\')">保存</button><button onclick="window.__closeSheet()">✕</button></div></div>'
+    '<div class="sheet-head"><div class="head-actions"><button class="save-chip" onclick="window.__saveAdj(\''+kind+'\',\''+day+'\')">保存</button></div><div class="sheet-title">'+title+' · '+esc(day)+'</div><button onclick="window.__closeSheet()">✕</button></div>'
     +'<div class="form-row"><span>金额</span><input id="adjAmt" type="number" inputmode="decimal" step="0.01" placeholder="0"><span>元</span></div>'
     +'<div class="form-row"><span>备注</span><input id="adjNote" placeholder="可选"></div>'
   );
@@ -611,7 +626,7 @@ function addQuickPreset(){
 function openSalarySheet(id){
   var s=id?salaryById(id):null;
   openSheet(
-    '<div class="sheet-head"><div>'+(s?'修改薪水':'添加薪水')+'</div><div class="head-actions"><button class="save-chip" onclick="window.__saveSalary(\''+(s?s.id:'')+'\')">保存</button><button onclick="window.__closeSheet()">✕</button></div></div>'
+    '<div class="sheet-head"><div class="head-actions"><button class="save-chip" onclick="window.__saveSalary(\''+(s?s.id:'')+'\')">保存</button></div><div class="sheet-title">'+(s?'修改薪水':'添加薪水')+'</div><button onclick="window.__closeSheet()">✕</button></div>'
     +'<div class="form-row"><span>名称</span><input id="salName" placeholder="如：A公司" value="'+esc(s?s.name:'')+'"></div>'
     +'<div class="form-row"><span>时薪</span><input id="salRate" type="number" inputmode="decimal" step="0.01" placeholder="如：20" value="'+(s?fmtNum(s.hourlyRate):'')+'"><span>元/时</span></div>'
     +'<div class="meta">修改时薪后，这个薪水已记录的工时也会按新时薪重新计算。</div>'
